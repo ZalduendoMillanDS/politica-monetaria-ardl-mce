@@ -20,7 +20,7 @@ del BCE, repite los contrastes, decide la especificación, se reestima y publica
 <!-- PREVISION:INICIO -->
 ### Previsión con datos hasta octubre de 2026
 
-*Actualizado automáticamente el 2026-11-30 por la tarea mensual. Crecimiento interanual de cada agregado; entre corchetes, banda del 90 %.*
+*Actualizado automáticamente por la tarea mensual. Crecimiento interanual de cada agregado; entre corchetes, banda del 90 %.*
 
 | | M1 | M2 | M3 |
 |---|---|---|---|
@@ -37,6 +37,50 @@ Trayectoria supuesta del Euríbor 6m: 2,97 % en oct-2026 → 3,15 % en oct-2027 
 **Alertas este mes:** ninguna.
 
 → Informe completo: [`outputs/ULTIMA_PREVISION.md`](outputs/ULTIMA_PREVISION.md)
+
+### Cómo ha predicho en producción (oct-2024 – oct-2026)
+
+*Solo predicciones para meses posteriores al TFG: 25 meses evaluados a 1 mes vista. Modelo elegido por la regla del TFG en cada mes de producción: M1: MCE en 26 de 26; M2: ARI en 26 de 26; M3: ARI en 26 de 26.*
+
+![Predicción a 1 mes frente al dato publicado](outputs/figuras/evaluacion_panel.png)
+
+**Error medio (RMSE, % del nivel del agregado).** En negrita, el menor de cada agregado y horizonte.
+
+| | 1 mes | 3 meses | 6 meses | 12 meses |
+|---|---|---|---|---|
+| M1 · Adaptativo | **0,32** | **0,70** | **1,33** | 2,65 |
+| M1 · Congelado (TFG) | 0,34 | 0,79 | 1,53 | 3,05 |
+| M1 · Ingenuo | 0,34 | 0,79 | 1,37 | **2,01** |
+| M2 · Adaptativo | **0,19** | **0,49** | **0,96** | 1,21 |
+| M2 · Congelado (TFG) | **0,19** | **0,49** | **0,96** | **1,19** |
+| M2 · Ingenuo | 0,24 | 0,60 | 1,07 | 1,59 |
+| M3 · Adaptativo | **0,22** | **0,44** | 0,83 | 1,30 |
+| M3 · Congelado (TFG) | **0,22** | **0,44** | **0,82** | **1,28** |
+| M3 · Ingenuo | 0,23 | 0,50 | 0,90 | 1,47 |
+
+**Cobertura de la banda del 90 %** (% de meses en que el dato real cayó dentro; lo ideal es ≈ 90 %).
+
+| | 1 mes | 3 meses | 6 meses | 12 meses |
+|---|---|---|---|---|
+| M1 · Adaptativo | 92 % | 100 % | 100 % | 100 % |
+| M1 · Congelado (TFG) | 92 % | 100 % | 100 % | 100 % |
+| M2 · Adaptativo | 96 % | 100 % | 100 % | 100 % |
+| M2 · Congelado (TFG) | 96 % | 100 % | 100 % | 100 % |
+| M3 · Adaptativo | 100 % | 100 % | 100 % | 100 % |
+| M3 · Congelado (TFG) | 100 % | 100 % | 100 % | 100 % |
+
+**Contraste de Diebold-Mariano** (estadístico y p-valor). Negativo = el adaptativo comete menos error; en negrita, diferencias significativas al 5 %.
+
+| | 1 mes | 3 meses | 6 meses | 12 meses |
+|---|---|---|---|---|
+| M1: adaptativo vs. congelado (TFG) | **-2,49 (p = 0,020)** | **-2,76 (p = 0,011)** | **-3,46 (p = 0,003)** | n.d. |
+| M2: adaptativo vs. congelado (TFG) | 0,27 (p = 0,793) | -0,01 (p = 0,989) | 0,39 (p = 0,703) | n.d. |
+| M3: adaptativo vs. congelado (TFG) | -0,10 (p = 0,924) | 0,56 (p = 0,579) | 1,06 (p = 0,304) | 1,02 (p = 0,325) |
+| M1: adaptativo vs. ingenuo | -0,30 (p = 0,768) | -0,26 (p = 0,796) | -0,07 (p = 0,942) | n.d. |
+| M2: adaptativo vs. ingenuo | **-2,36 (p = 0,027)** | -0,92 (p = 0,370) | -0,42 (p = 0,681) | n.d. |
+| M3: adaptativo vs. ingenuo | -0,69 (p = 0,497) | -0,54 (p = 0,596) | -0,52 (p = 0,607) | n.d. |
+
+*n.d.: no disponible por falta de observaciones. Con pocos meses fuera de muestra, los resultados a 6 y 12 meses deben leerse con prudencia; ganan fiabilidad con cada ejecución mensual.*
 <!-- PREVISION:FIN -->
 
 ## Resultados del TFG (feb-2003 – sep-2024)

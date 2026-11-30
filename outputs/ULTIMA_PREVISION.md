@@ -1,6 +1,6 @@
 # Previsión de agregados monetarios — datos hasta octubre de 2026
 
-*Generado automáticamente el 2026-11-30 17:52 UTC. No es una recomendación de inversión.*
+*Generado automáticamente el 2026-11-30 18:12 UTC. No es una recomendación de inversión.*
 
 ## Datos
 
