@@ -18,8 +18,25 @@ del BCE, repite los contrastes, decide la especificación, se reestima y publica
 ## Previsión actual
 
 <!-- PREVISION:INICIO -->
-*La previsión aparecerá aquí automáticamente tras la primera ejecución de la tarea mensual
-(pestaña **Actions → Producción mensual → Run workflow**). Desde entonces se actualiza sola cada mes.*
+### Previsión con datos hasta octubre de 2026
+
+*Actualizado automáticamente el 2026-11-30 por la tarea mensual. Crecimiento interanual de cada agregado; entre corchetes, banda del 90 %.*
+
+| | M1 | M2 | M3 |
+|---|---|---|---|
+| Último dato publicado (oct-2026) | 3,4 % | 3,9 % | 3,9 % |
+| Previsión a 3 meses (ene-2027) | **1,6 %** [0,1 – 3,5] | **3,1 %** [2,0 – 4,1] | **3,5 %** [2,3 – 4,7] |
+| Previsión a 6 meses (abr-2027) | **0,9 %** [-1,8 – 4,2] | **3,3 %** [1,3 – 5,5] | **3,7 %** [1,5 – 5,9] |
+| Previsión a 12 meses (oct-2027) | **0,0 %** [-5,1 – 6,5] | **4,2 %** [0,5 – 8,2] | **4,1 %** [0,2 – 8,4] |
+| Modelo elegido este mes | MCE (corrección del error) | ARI (sin Euríbor) | ARI (sin Euríbor) |
+
+Trayectoria supuesta del Euríbor 6m: 2,97 % en oct-2026 → 3,15 % en oct-2027 (AR(1) en diferencias; si ya hay Euríbor publicado de meses posteriores, se usa el dato real).
+
+![Previsión a 12 meses](outputs/figuras/prevision_panel.png)
+
+**Alertas este mes:** ninguna.
+
+→ Informe completo: [`outputs/ULTIMA_PREVISION.md`](outputs/ULTIMA_PREVISION.md)
 <!-- PREVISION:FIN -->
 
 ## Resultados del TFG (feb-2003 – sep-2024)
