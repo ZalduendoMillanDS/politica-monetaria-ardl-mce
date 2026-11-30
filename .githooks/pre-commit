@@ -1,0 +1,4 @@
+#!/bin/sh
+# Se ejecuta antes de cada commit. Actívalo una vez con:
+#   git config core.hooksPath .githooks
+exec sh scripts/comprobar_seguridad.sh --staged
