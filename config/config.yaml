@@ -1,0 +1,98 @@
+# =============================================================================
+#  Configuración del proyecto
+#  Todas las decisiones metodológicas del TFG están aquí, a la vista, y no
+#  escondidas en el código. Si cambias algo, cambia aquí.
+# =============================================================================
+
+# --- Muestra original del TFG (modelo estático) ------------------------------
+muestra_tfg:
+  inicio: "2003-02-01"
+  fin: "2024-09-01"
+
+# --- Ficheros de datos --------------------------------------------------------
+datos:
+  # Datos congelados del TFG (vintage usado en el trabajo). No se modifican.
+  tfg: data/raw/datos_tfg.csv
+  # Datos actualizados desde las APIs públicas (los genera scripts/actualizar_datos.py)
+  actualizados: data/processed/datos_actualizados.csv
+
+# --- Fuentes públicas (sin clave de API) --------------------------------------
+# ECB Data Portal (SDMX 2.1). Licencia: reutilización libre citando la fuente.
+fuentes:
+  ecb_url: "https://data-api.ecb.europa.eu/service/data"
+  series:
+    euribor: "FM/M.U2.EUR.RT.MM.EURIBOR6MD_.HSTA"  # Euríbor 6m, media mensual
+    M1: "BSI/M.U2.Y.V.M10.X.1.U2.2300.Z01.E"       # M1, saldos, desestacionalizado (M€)
+    M2: "BSI/M.U2.Y.V.M20.X.1.U2.2300.Z01.E"       # M2, saldos, desestacionalizado (M€)
+    M3: "BSI/M.U2.Y.V.M30.X.1.U2.2300.Z01.E"       # M3, saldos, desestacionalizado (M€)
+  timeout_s: 60
+  # Tolerancias para detectar revisiones al comparar con los datos ya guardados
+  tolerancia_revision:
+    agregados_pct: 0.5   # % de diferencia en niveles de M1/M2/M3
+    euribor_pp: 0.01     # puntos porcentuales
+
+# --- Contrastes (idénticos al TFG) --------------------------------------------
+contrastes:
+  alpha: 0.05
+  # Especificación del ADF fijada con los contrastes de media nula y rango-media
+  # n = sin elementos deterministas, c = constante, ct = constante + tendencia
+  adf_tendencia:
+    euribor: ct
+    lnM1: c
+    lnM2: c
+    lnM3: c
+    d_eur: n
+    d_lnM1: c
+    d_lnM2: c
+    d_lnM3: c
+  adf_criterio: aic          # selección de retardos del ADF (arch: 'aic', 'bic', 't-stat')
+  engle_granger_retardos: 12
+  granger_retardos: 18       # año y medio de datos mensuales
+  ljung_box_retardos: 12
+  analisis_previo:
+    n_bloques_rango_media: 23
+    n_retardos_fac: 16
+  # Valores críticos de Pesaran, Shin y Smith (2001), k = 1, nivel 5 %
+  bounds_criticos:
+    caso_III: {inferior: 4.94, superior: 5.73}
+    caso_V: {inferior: 6.56, superior: 7.30}
+
+# --- Especificaciones de los modelos ------------------------------------------
+# Cada modelo se define por los retardos de Δln M, los retardos de ΔEuríbor y si
+# incluye los niveles retardados (ln M y Euríbor en t-1 → corrección del error).
+#
+# Para cada agregado hay tres candidatos. Los marcados [TFG] son exactamente los
+# estimados en el trabajo. Los marcados [supuesto] no aparecen en el cuaderno y
+# se necesitan para que la producción pueda repetir cada mes los contrastes que el
+# TFG hizo una sola vez (Bounds Test y significación del Euríbor en M2/M3).
+modelos:
+  M1:
+    mce:  {retardos_dlnM: [1, 3],    retardos_deur: [0, 2],    niveles: true}   # [TFG] Tabla 9
+    ardl: {retardos_dlnM: [1, 3, 4], retardos_deur: [2],       niveles: false}  # [TFG] ARDL(4,2) en incrementos
+    ari:  {retardos_dlnM: [1, 3, 4], retardos_deur: [],        niveles: false}  # [supuesto] ARDL sin Euríbor
+  M2:
+    mce:  {retardos_dlnM: [1, 2, 3], retardos_deur: [0, 1, 2], niveles: true}   # [supuesto] Bounds Test
+    ardl: {retardos_dlnM: [1, 2, 3], retardos_deur: [0, 1, 2], niveles: false}  # [supuesto] F conjunta Euríbor
+    ari:  {retardos_dlnM: [1, 2, 3], retardos_deur: [],        niveles: false}  # [TFG] ARI(3,1)
+  M3:
+    mce:  {retardos_dlnM: [1, 2, 3], retardos_deur: [0, 1, 2], niveles: true}   # [supuesto] Bounds Test
+    ardl: {retardos_dlnM: [1, 2, 3], retardos_deur: [0, 1, 2], niveles: false}  # [supuesto] F conjunta Euríbor
+    ari:  {retardos_dlnM: [1, 2, 3], retardos_deur: [],        niveles: false}  # [TFG] ARI(3,1)
+  # Modelo "oficial" del TFG para cada agregado (el que se congela como estático)
+  modelo_tfg: {M1: mce, M2: ari, M3: ari}
+  multiplicadores_horizonte: 13   # meses usados en el TFG para el retardo medio
+
+# --- Producción ---------------------------------------------------------------
+# Solo periodo posterior al TFG: primer origen = muestra_tfg.fin (sep-2024), primera
+# predicción evaluada = oct-2024, último origen = último mes publicado por el BCE.
+produccion:
+  horizonte: 12              # meses a predecir en cada ejecución
+  n_simulaciones: 2000       # trayectorias bootstrap para las bandas
+  cuantiles: [0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95]
+  semilla: 2024
+  # Modelo auxiliar para proyectar el Euríbor: AR(1) en diferencias sin constante
+  # (FACP de ΔEuríbor se corta en el retardo 1; media nula no rechazada; ADF tipo 'n').
+  euribor_ar_retardos: [1]
+  # Umbrales de alerta de la monitorización
+  alertas:
+    ventana_rmse: 12         # meses para el RMSE móvil
