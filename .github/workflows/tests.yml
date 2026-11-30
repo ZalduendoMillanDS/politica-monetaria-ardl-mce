@@ -1,0 +1,29 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Permisos mínimos: este flujo solo lee el repositorio.
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Comprobación de seguridad (ficheros prohibidos, rutas personales, claves)
+        run: sh scripts/comprobar_seguridad.sh --todo
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Instalar dependencias
+        run: pip install -r requirements-dev.txt
+      - name: Ejecutar tests (incluye la reproducción exacta de los resultados del TFG)
+        run: pytest -q
