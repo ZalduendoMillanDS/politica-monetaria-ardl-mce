@@ -79,3 +79,13 @@ def test_euribor_conocido(df):
     conocido = pd.Series([9.99], index=[pd.Timestamp("2024-10-01")])
     p = simular(df, modelos, estimar_modelo_euribor(df), horizonte=3, n_sim=50, euribor_conocido=conocido)
     assert np.allclose(p["euribor"].loc["2024-10-01", ["punto", "q05", "q95"]], 9.99)
+
+
+def test_respuesta_mce(df):
+    """La respuesta del MCE empieza en el efecto impacto y converge al efecto a largo plazo."""
+    mce = M.estimar(df, M.Especificacion.desde_config(cfg, "M1", "mce"))
+    r = M.respuesta_mce(mce, 6000)
+    assert np.isclose(r.iloc[0], mce.params["d_eur"])
+    lp = -mce.params["eur_lag1"] / mce.params["lnM1_lag1"]
+    if 0 < -mce.params["lnM1_lag1"] < 1:                      # solo si el modelo es estable
+        assert np.isclose(r.iloc[-1], lp, rtol=1e-3)

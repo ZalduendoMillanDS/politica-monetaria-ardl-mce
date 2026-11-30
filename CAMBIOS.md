@@ -91,6 +91,7 @@ de la discrepancia se debe a la muestra más que a las librerías. La muestra de
 | Cuaderno de producción: solo con datos posteriores al TFG (primera predicción evaluada: oct-2024), para evitar filtración de información; previsión con bandas | `notebooks/02_modelo_en_produccion.ipynb` |
 | Ciclo mensual: contrastes → decisión → reestimación → predicción → alertas | `src/monetaria/produccion.py` |
 | Descarga y validación de datos desde la API pública del BCE, con control de revisiones | `src/monetaria/datos.py` |
+| Respuesta dinámica de M1 a una subida permanente de 1 pp del Euríbor según los dos modelos del TFG (multiplicadores acumulados del ARDL en incrementos y simulación del MCE), mostrada en la portada | `modelos.respuesta_mce`, `graficos.respuesta_dinamica`, `scripts/figuras_tfg.py` |
 | Error típico del efecto a largo plazo por el método delta | `modelos.efectos_mce` |
 | Efecto a largo plazo exacto, exp(θ*) − 1, y vida media del desequilibrio | `modelos.efectos_mce` |
 | Ejecución automática mensual con GitHub Actions (datos, previsión, informe y re-ejecución del cuaderno 02) | `.github/workflows/produccion-mensual.yml` |

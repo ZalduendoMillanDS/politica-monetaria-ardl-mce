@@ -159,6 +159,67 @@ def distribucion_retardo(pesos: pd.Series, retardo_medio: float):
     return fig
 
 
+def respuesta_dinamica(mce, ardl, retardo_medio_tfg: float | None = None, horizonte_corto: int = 24,
+                       anos_largo: int = 30):
+    """Respuesta de M1 a una subida permanente de 1 pp del Euríbor según los dos modelos del TFG.
+
+    Izquierda: modelo en incrementos (aportación de cada mes y efecto acumulado).
+    Derecha: MCE, con la convergencia lenta hacia el efecto a largo plazo.
+    """
+    from .modelos import efecto_total, multiplicadores, respuesta_mce
+
+    estilo_produccion()
+    pct = lambda v: (np.exp(v) - 1) * 100          # log → % exacto del nivel
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5), gridspec_kw={"width_ratios": [1, 1.25]})
+
+    # --- Corto plazo: ARDL en incrementos ------------------------------------
+    mult = multiplicadores(ardl, horizonte_corto)
+    acum = pct(mult.cumsum())
+    total = pct(efecto_total(ardl))
+    ax1.bar(mult.index, mult.values * 100, color="#9dc8f7", width=0.7, label="Aportación de cada mes")
+    ax1.plot(acum.index, acum.values, color="#257de0", linewidth=2.2, marker="o", markersize=3.5,
+             label="Efecto acumulado sobre el nivel")
+    ax1.axhline(total, color=TINTA_2, linewidth=0.9)
+    ax1.text(horizonte_corto, total - abs(total) * 0.03, f"efecto total {total:.1f} %".replace(".", ","),
+             ha="right", va="top", fontsize=8.5, color=TINTA)
+    ax1.set_ylim(total * 1.15, abs(total) * 0.06)
+    if retardo_medio_tfg is not None:
+        ax1.axvline(retardo_medio_tfg, color=TINTA_2, linewidth=0.9)
+        ax1.text(retardo_medio_tfg + 0.3, total * 0.45, f"retardo medio\n{retardo_medio_tfg:.1f} meses".replace(".", ","),
+                 fontsize=8.5, color=TINTA, va="center")
+    ax1.axhline(0, color=EJE, linewidth=0.8)
+    ax1.set_title("Corto plazo — modelo ARDL en incrementos", loc="left")
+    ax1.set_xlabel("Meses tras la subida")
+    ax1.set_ylabel("Efecto sobre el nivel de M1 (%)")
+    ax1.legend(loc="center right", fontsize=8)
+
+    # --- Largo plazo: MCE ----------------------------------------------------
+    resp = respuesta_mce(mce, anos_largo * 12)
+    anos = resp.index / 12
+    r = pct(resp)
+    lp = pct(efecto_largo := float(-mce.params["eur_lag1"] / mce.params["lnM1_lag1"]))
+    ax2.plot(anos, r.values, color="#257de0", linewidth=2.2, label="Respuesta del nivel de M1")
+    ax2.axhline(lp, color=TINTA_2, linewidth=0.9)
+    ax2.text(anos_largo, lp, f"efecto a largo plazo {lp:.0f} %".replace(".", ","), ha="right", va="bottom",
+             fontsize=8.5, color=TINTA)
+    for meses in (0, 12, 60, 120):
+        v = r.iloc[meses]
+        etiqueta = "impacto" if meses == 0 else f"{meses // 12} {'año' if meses == 12 else 'años'}"
+        ax2.plot(meses / 12, v, "o", color="#257de0", markersize=5, markeredgecolor="white", markeredgewidth=1.5)
+        ax2.annotate(f"{etiqueta}: {v:.1f} %".replace(".", ","), (meses / 12, v), xytext=(8, 6),
+                     textcoords="offset points", fontsize=8.5, color=TINTA)
+    ax2.axhline(0, color=EJE, linewidth=0.8)
+    ax2.set_xlim(-0.5, anos_largo)
+    ax2.set_ylim(lp * 1.12, 2)
+    ax2.set_title("Largo plazo — modelo de corrección del error (MCE)", loc="left")
+    ax2.set_xlabel("Años tras la subida")
+    ax2.set_ylabel("Efecto sobre el nivel de M1 (%)")
+
+    fig.suptitle("Respuesta de M1 a una subida permanente de 1 punto del Euríbor", fontsize=13, color=TINTA)
+    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    return fig
+
+
 # =============================================================================
 #  Figuras de producción
 # =============================================================================

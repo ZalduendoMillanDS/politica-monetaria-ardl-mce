@@ -197,6 +197,28 @@ def multiplicadores(modelo: ModeloEstimado, horizonte: int = 13) -> pd.Series:
     return pd.Series(mult, index=pd.RangeIndex(0, horizonte + 1, name="meses tras el shock"))
 
 
+def respuesta_mce(modelo: ModeloEstimado, horizonte: int = 360) -> pd.Series:
+    """Respuesta de ln M (j = 0..horizonte) a una subida permanente de 1 pp del Euríbor en t = 0, según un MCE.
+
+    Se simula la ecuación estimada con y sin la subida y se toma la diferencia. Converge
+    al efecto a largo plazo θ* = -θ/α0 a la velocidad que marcan α0 y la dinámica de corto plazo.
+    """
+    m = modelo.spec.agregado
+    p = modelo.params
+    a0, th = p[f"ln{m}_lag1"], p["eur_lag1"]
+    a = {k: p[f"d_ln{m}_lag{k}"] for k in modelo.spec.retardos_dlnM}
+    b = {j: p["d_eur" if j == 0 else f"d_eur_lag{j}"] for j in modelo.spec.retardos_deur}
+    x = np.zeros(horizonte + 1)     # respuesta de ln M
+    d = np.zeros(horizonte + 1)     # respuesta de Δln M
+    for t in range(horizonte + 1):
+        previo = x[t - 1] if t >= 1 else 0.0
+        val = a0 * previo + th * (1.0 if t >= 1 else 0.0) + b.get(t, 0.0)
+        val += sum(ak * d[t - k] for k, ak in a.items() if t - k >= 0)
+        d[t] = val
+        x[t] = previo + val
+    return pd.Series(x, index=pd.RangeIndex(0, horizonte + 1, name="meses tras la subida"))
+
+
 def efecto_total(modelo: ModeloEstimado) -> float:
     """Multiplicador total Σβ / (1 - Σα): efecto acumulado sobre ln M (≈ % de nivel)."""
     m = modelo.spec.agregado
