@@ -27,6 +27,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from monetaria import graficos as G  # noqa: E402
+from monetaria import monitorizacion as MO  # noqa: E402
 from monetaria.config import cargar_config, ruta_repo  # noqa: E402
 from monetaria.datos import (actualizar_datos, cargar_datos_actualizados,  # noqa: E402
                              cargar_datos_tfg, preparar_produccion)
@@ -91,11 +92,15 @@ def main() -> None:
     texto = informe_markdown(reg, df, euribor_adelantado)
     (ruta_repo("outputs") / "ULTIMA_PREVISION.md").write_text(texto, encoding="utf-8")
     print(f"Informe: outputs/ULTIMA_PREVISION.md (datos hasta {ultimo:%Y-%m})")
-    # La portada solo se reescribe cuando hay una previsión nueva (o la primera vez)
-    readme = ruta_repo("README.md")
-    if not pendientes.empty or "Actualizado automáticamente" not in readme.read_text(encoding="utf-8"):
-        if actualizar_readme(readme, seccion_readme(reg, df)):
-            print("README actualizado con la última previsión.")
+    # Evaluación fuera de muestra: solo predicciones para meses posteriores al TFG
+    ev = MO.evaluar(reg.predicciones, df)
+    ev = ev[ev["fecha"] > pd.Timestamp(cfg["muestra_tfg"]["fin"])]
+    if not ev.empty:
+        G.panel_evaluacion(ev, df, h=1).savefig(figuras / "evaluacion_panel.png", dpi=110, bbox_inches="tight")
+        plt.close("all")
+    # La portada solo se reescribe si su contenido cambia (el texto no lleva fecha de ejecución)
+    if actualizar_readme(ruta_repo("README.md"), seccion_readme(reg, df, ev=ev)):
+        print("README actualizado con la última previsión y la evaluación.")
 
 
 if __name__ == "__main__":

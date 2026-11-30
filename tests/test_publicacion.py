@@ -71,3 +71,33 @@ def test_seguridad_patrones_privados(tmp_path):
     (repo / ".patrones_privados").write_text("# mis datos\nnombre_secreto\n", encoding="utf-8")
     (repo / "notas.md").write_text("Autor: Nombre_Secreto\n", encoding="utf-8")
     assert _comprobar(repo, "notas.md").returncode == 1
+
+
+def test_seccion_evaluacion_readme():
+    """La portada incluye RMSE, cobertura y Diebold-Mariano solo con meses posteriores al origen."""
+    import numpy as np
+    import pandas as pd
+
+    from monetaria import monitorizacion as MO
+    from monetaria import produccion as P
+    from monetaria.config import cargar_config
+    from monetaria.datos import transformar
+    from monetaria.informe import seccion_readme
+
+    cfg = cargar_config()
+    rng = np.random.default_rng(5)
+    fechas = pd.date_range("2003-02-01", "2016-12-01", freq="MS", name="fecha")
+    n = len(fechas)
+    cols = {"euribor": 2 + np.cumsum(rng.normal(0, 0.1, n))}
+    for m in ("M1", "M2", "M3"):
+        cols[m] = np.exp(14 + np.cumsum(0.004 + rng.normal(0, 0.004, n)))
+    df = transformar(pd.DataFrame(cols, index=fechas))
+    cong = P.ModelosCongelados.estimar(df[df.index <= "2014-12-01"], cfg)
+    reg = P.ejecutar_periodo(df, pd.date_range("2014-12-01", "2016-11-01", freq="MS"), cfg, cong,
+                             n_sim=50, progreso=False)
+    ev = MO.evaluar(reg.predicciones, df)
+    ev = ev[ev["fecha"] > pd.Timestamp("2014-12-01")]
+    texto = seccion_readme(reg, df, ev=ev)
+    for titulo in ("Error medio (RMSE", "Cobertura de la banda del 90 %", "Diebold-Mariano", "evaluacion_panel.png"):
+        assert titulo in texto
+    assert "dic-2014" not in texto.split("### Cómo ha predicho")[1].split("\n")[0]   # el origen no se evalúa

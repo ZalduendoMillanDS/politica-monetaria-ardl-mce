@@ -96,7 +96,8 @@ MARCA_INICIO = "<!-- PREVISION:INICIO -->"
 MARCA_FIN = "<!-- PREVISION:FIN -->"
 
 
-def seccion_readme(reg, df: pd.DataFrame, fecha_ejecucion: str | None = None) -> str:
+def seccion_readme(reg, df: pd.DataFrame, fecha_ejecucion: str | None = None,
+                   ev: pd.DataFrame | None = None) -> str:
     """Resumen de la última previsión para la portada del repositorio."""
     origen = reg.decisiones.index.max()
     dec = reg.decisiones.loc[origen]
@@ -121,7 +122,7 @@ def seccion_readme(reg, df: pd.DataFrame, fecha_ejecucion: str | None = None) ->
 
     eur = preds[(preds["serie"] == "euribor") & (preds["metodo"] == "adaptativo")].sort_values("h")
     l = [f"### Previsión con datos hasta {MESES[origen.month]} de {origen.year}", "",
-         f"*Actualizado automáticamente el {fecha_ejecucion} por la tarea mensual. "
+         "*Actualizado automáticamente por la tarea mensual. "
          "Crecimiento interanual de cada agregado; entre corchetes, banda del 90 %.*", "",
          "| | M1 | M2 | M3 |", "|---|---|---|---|"]
     l += [f"| {nombre} | " + " | ".join(v[m] for m in AGREGADOS) + " |" for nombre, v in filas.items()]
@@ -135,6 +136,74 @@ def seccion_readme(reg, df: pd.DataFrame, fecha_ejecucion: str | None = None) ->
     else:
         l.append("**Alertas este mes:** " + "; ".join(f"{a.mensaje}" for a in alertas.itertuples()) + ".")
     l += ["", "→ Informe completo: [`outputs/ULTIMA_PREVISION.md`](outputs/ULTIMA_PREVISION.md)"]
+    if ev is not None and not ev.empty:
+        l += ["", seccion_evaluacion(reg, ev)]
+    return "\n".join(l)
+
+
+def seccion_evaluacion(reg, ev: pd.DataFrame, horizontes=(1, 3, 6, 12)) -> str:
+    """Precisión fuera de muestra: RMSE, cobertura y Diebold-Mariano (solo meses posteriores al TFG)."""
+    from .monitorizacion import tabla_cobertura, tabla_diebold_mariano, tabla_rmse
+
+    h1 = ev[(ev["h"] == 1) & ev["serie"].isin(AGREGADOS) & (ev["metodo"] == "adaptativo")]
+    ini, fin = h1["fecha"].min(), h1["fecha"].max()
+    mes = lambda f: f"{MESES[f.month][:3]}-{f.year}"
+    cab = "| | " + " | ".join(f"{h} {'mes' if h == 1 else 'meses'}" for h in horizontes) + " |"
+    sep = "|---|" + "---|" * len(horizontes)
+    nombre = {"adaptativo": "Adaptativo", "congelado": "Congelado (TFG)", "ingenuo": "Ingenuo"}
+
+    elegidos = "; ".join(
+        f"{m}: " + ", ".join(f"{t.upper()} en {n} de {len(reg.decisiones)}"
+                             for t, n in reg.decisiones[f"{m}_modelo"].value_counts().items())
+        for m in AGREGADOS)
+    l = [f"### Cómo ha predicho en producción ({mes(ini)} – {mes(fin)})", "",
+         f"*Solo predicciones para meses posteriores al TFG: {len(h1) // len(AGREGADOS)} meses evaluados a 1 mes vista. "
+         f"Modelo elegido por la regla del TFG en cada mes de producción: {elegidos}.*", "",
+         "![Predicción a 1 mes frente al dato publicado](outputs/figuras/evaluacion_panel.png)", "",
+         "**Error medio (RMSE, % del nivel del agregado).** En negrita, el menor de cada agregado y horizonte.", "",
+         cab, sep]
+    rmse = tabla_rmse(ev, horizontes)
+    for m in AGREGADOS:
+        if m not in rmse.index.get_level_values(0):
+            continue
+        bloque = rmse.loc[m]
+        for metodo in ("adaptativo", "congelado", "ingenuo"):
+            if metodo not in bloque.index:
+                continue
+            celdas = []
+            for h in horizontes:
+                v = bloque.loc[metodo, f"h={h}"] if f"h={h}" in bloque else float("nan")
+                txt = "—" if pd.isna(v) else num(v, 2)
+                minimo = num(bloque[f"h={h}"].min(), 2)       # empates al redondear: todos en negrita
+                celdas.append(f"**{txt}**" if pd.notna(v) and txt == minimo else txt)
+            l.append(f"| {m} · {nombre[metodo]} | " + " | ".join(celdas) + " |")
+
+    l += ["", "**Cobertura de la banda del 90 %** (% de meses en que el dato real cayó dentro; lo ideal es ≈ 90 %).", "",
+          cab, sep]
+    cob = tabla_cobertura(ev, horizontes)
+    for m in AGREGADOS:
+        for metodo in ("adaptativo", "congelado"):
+            if (m, metodo) in cob.index:
+                fila = cob.loc[(m, metodo)]
+                l.append(f"| {m} · {nombre[metodo]} | " + " | ".join(
+                    "—" if pd.isna(fila.get(f"h={h}")) else f"{num(fila[f'h={h}'], 0)} %" for h in horizontes) + " |")
+
+    l += ["", "**Contraste de Diebold-Mariano** (estadístico y p-valor). Negativo = el adaptativo comete menos error; "
+          "en negrita, diferencias significativas al 5 %.", "", cab, sep]
+    for ref in ("congelado", "ingenuo"):
+        dm = tabla_diebold_mariano(ev, ref, horizontes)
+        for m in AGREGADOS:
+            celdas = []
+            for h in horizontes:
+                if (m, h) not in dm.index or pd.isna(dm.loc[(m, h), "DM"]):
+                    celdas.append("n.d.")
+                    continue
+                d, p = dm.loc[(m, h), "DM"], dm.loc[(m, h), "p_valor"]
+                txt = f"{num(d, 2)} (p = {num(p, 3)})"
+                celdas.append(f"**{txt}**" if p < 0.05 else txt)
+            l.append(f"| {m}: adaptativo vs. {nombre[ref][0].lower() + nombre[ref][1:]} | " + " | ".join(celdas) + " |")
+    l += ["", "*n.d.: no disponible por falta de observaciones. Con pocos meses fuera de muestra, los resultados a "
+              "6 y 12 meses deben leerse con prudencia; ganan fiabilidad con cada ejecución mensual.*"]
     return "\n".join(l)
 
 

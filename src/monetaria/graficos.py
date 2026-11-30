@@ -354,25 +354,67 @@ def panel_prevision(df: pd.DataFrame, predicciones: pd.DataFrame, meses_historia
     return fig
 
 
-def real_vs_previsto(ev: pd.DataFrame, df: pd.DataFrame, agregado: str, h: int):
-    """Crecimiento interanual real frente al previsto h meses antes, por método."""
+# Estilo de cada método en los gráficos de evaluación. El congelado se dibuja el último y
+# discontinuo: cuando coincide con el adaptativo se ve una línea azul con trazos naranjas
+# encima, en lugar de que una tape a la otra.
+_ESTILO_EVAL = {
+    "ingenuo": dict(linestyle=":", linewidth=1.8, zorder=2),
+    "adaptativo": dict(linestyle="-", linewidth=2.6, zorder=3),
+    "congelado": dict(linestyle=(0, (5, 3)), linewidth=1.6, zorder=4),
+}
+_NOMBRE_CORTO = {"adaptativo": "Adaptativo", "congelado": "Congelado (TFG)", "ingenuo": "Ingenuo"}
+
+
+def real_vs_previsto(ev: pd.DataFrame, df: pd.DataFrame, agregado: str, h: int, ax=None):
+    """Crecimiento interanual real frente al previsto h meses antes, por método.
+
+    La leyenda incluye el RMSE de cada método en el periodo mostrado, y el pie la
+    diferencia media entre adaptativo y congelado (si es muy pequeña, sus líneas se
+    superponen porque la regla ha elegido el mismo modelo que el TFG).
+    """
     estilo_produccion()
-    fig, ax = plt.subplots(figsize=(12, 4))
+    if ax is None:
+        fig, ax = plt.subplots(figsize=(12, 4))
+    else:
+        fig = ax.figure
     ln = df[f"ln{agregado}"]
     real = ((ln - ln.shift(12)) * 100).dropna()
     sub = ev[(ev["serie"] == agregado) & (ev["h"] == h)]
     inicio = sub["fecha"].min()
     real = real[real.index >= inicio - pd.DateOffset(months=6)]
-    ax.plot(real.index, real.values, color=TINTA, linewidth=2, label="Dato publicado")
-    for metodo in ("adaptativo", "congelado", "ingenuo"):
+    ax.plot(real.index, real.values, color=TINTA, linewidth=2.2, label="Dato publicado", zorder=5)
+    puntos = {}
+    for metodo in ("ingenuo", "adaptativo", "congelado"):
         s = sub[sub["metodo"] == metodo].set_index("fecha").sort_index()
         if s.empty:
             continue
         g = _interanual(s, ln, ["punto"])["punto"]
-        ax.plot(g.index, g.values, color=COLOR_METODO[metodo], linewidth=1.4, label=ETIQUETA_METODO[metodo])
+        puntos[metodo] = s["punto"]
+        rmse = float(np.sqrt((s["error"] ** 2).mean())) if "error" in s else np.nan
+        etiqueta = f"{_NOMBRE_CORTO[metodo]} — RMSE {rmse:.2f} %".replace(".", ",")
+        ax.plot(g.index, g.values, color=COLOR_METODO[metodo], label=etiqueta, **_ESTILO_EVAL[metodo])
+    if {"adaptativo", "congelado"} <= set(puntos):
+        a, c = puntos["adaptativo"].align(puntos["congelado"], join="inner")
+        dif = float((a - c).abs().mean() * 100)
+        ax.text(0.99, 0.03, f"Diferencia media adaptativo–congelado: {dif:.3f} % del nivel".replace(".", ","),
+                transform=ax.transAxes, ha="right", va="bottom", fontsize=8, color=TINTA_2)
     ax.set_title(f"{agregado}: crecimiento interanual real vs. previsto {h} {'mes' if h == 1 else 'meses'} antes (%)")
     ax.set_ylabel("% interanual")
     ax.legend(loc="upper left", fontsize=8)
+    return fig
+
+
+def panel_evaluacion(ev: pd.DataFrame, df: pd.DataFrame, h: int = 1):
+    """Los tres agregados, real frente a previsto, en una sola figura (portada del repositorio)."""
+    estilo_produccion()
+    fig, axes = plt.subplots(3, 1, figsize=(12, 11), sharex=True)
+    for ax, m in zip(axes, AGREGADOS):
+        real_vs_previsto(ev, df, m, h, ax=ax)
+        ax.set_title(f"{m}: crecimiento interanual (%)")
+    inicio = ev["fecha"].min()
+    fig.suptitle(f"Predicción a {h} {'mes' if h == 1 else 'meses'} vista frente al dato publicado, "
+                 f"desde {inicio:%m/%Y} (solo meses posteriores al TFG)", fontsize=12, color=TINTA)
+    fig.tight_layout(rect=(0, 0, 1, 0.97))
     return fig
 
 

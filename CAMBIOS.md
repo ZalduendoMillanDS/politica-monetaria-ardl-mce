@@ -96,7 +96,7 @@ de la discrepancia se debe a la muestra más que a las librerías. La muestra de
 | Ejecución automática mensual con GitHub Actions (datos, previsión, informe y re-ejecución del cuaderno 02) | `.github/workflows/produccion-mensual.yml` |
 | Alertas de producción. La de raíz unitaria en diferencias se emite solo cuando cambia el estado, porque en Python el ADF de Δln M2 y Δln M3 queda cerca del 5 % durante casi toda la muestra (discrepancia ya anotada con Gretl) | `produccion.paso_mensual` |
 | Tests automáticos, incluida la reproducción exacta de los resultados del TFG | `tests/` |
-| Sección *Previsión actual* en la portada (tabla, panel de figuras y alertas), reescrita automáticamente cada mes | `README.md`, `informe.seccion_readme` |
+| Sección *Previsión actual* en la portada (tabla, panel de figuras y alertas) y evaluación fuera de muestra desde oct-2024 (gráficos de real frente a previsto, RMSE, cobertura y Diebold-Mariano), reescritas automáticamente cada mes | `README.md`, `informe.seccion_readme`, `informe.seccion_evaluacion` |
 | Comprobación de seguridad antes de cada commit (hook local), en cada push y antes de cada guardado mensual: bloquea ficheros Excel/Word/PDF/credenciales, ficheros de más de 5 MB, rutas personales, tokens y los textos de `.patrones_privados` | `scripts/comprobar_seguridad.sh`, `.githooks/pre-commit` |
 | Licencias separadas: MIT para el código y CC BY 4.0 para textos y figuras propias | `LICENSE`, `LICENCIA-CONTENIDO.md` |
 
