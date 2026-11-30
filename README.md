@@ -173,55 +173,25 @@ había visto (sin filtración de información):
 └── .github/workflows/     # tests, comprobación de seguridad y ejecución mensual automática
 ```
 
-## Puesta en marcha
+## Cómo reproducirlo
 
-### Opción A — En GitHub, sin instalar nada (recomendada para producción)
-
-GitHub Actions hace de "servidor de producción": el día 2 de cada mes descarga los datos del BCE, repite los
-contrastes, reestima, predice, actualiza el cuaderno 02 y la sección *Previsión actual* de esta página.
-
-1. Pestaña **Actions** → **Producción mensual** → **Run workflow** (la primera vez, para no esperar al día 2).
-2. En 2–3 minutos aparece un commit de `github-actions[bot]` con los resultados.
-3. Si algo falla, el registro de la ejecución explica en qué paso.
-
-### Opción B — En tu ordenador
-
-Requiere [Python 3.11 o superior](https://www.python.org/downloads/) (probado con 3.13) y Git.
+Requiere Python 3.11 o superior (probado con 3.13). Las versiones de las librerías están fijadas en
+`requirements.txt` para obtener exactamente los mismos resultados; se recomienda instalarlas en un entorno virtual.
 
 ```bash
 git clone https://github.com/ZalduendoMillanDS/politica-monetaria-ardl-mce.git
 cd politica-monetaria-ardl-mce
-python -m venv .venv
-.venv\Scripts\activate            # Windows (PowerShell);  en Mac/Linux: source .venv/bin/activate
 pip install -r requirements-dev.txt
-git config core.hooksPath .githooks   # activa la comprobación de seguridad antes de cada commit
+
+pytest                           # comprueba que se reproducen los resultados del TFG
+python scripts/ejecutar_mes.py   # descarga los últimos datos del BCE y genera la previsión
+jupyter lab notebooks/           # cuadernos del análisis
 ```
 
-Después, según lo que quieras hacer:
+Los cuadernos también pueden ejecutarse en Google Colab clonando el repositorio e instalando `requirements.txt`.
 
-| Quiero… | Comando |
-|---|---|
-| Comprobar que se reproducen los resultados del TFG | `pytest` |
-| Descargar los últimos datos y generar la previsión | `python scripts/ejecutar_mes.py` |
-| Abrir los cuadernos | `jupyter lab notebooks/` |
-| Revisar que no se va a publicar nada indebido | `sh scripts/comprobar_seguridad.sh --todo` |
-
-> Si usas la opción A, no ejecutes también `ejecutar_mes.py` en local y lo subas: haz `git pull` antes de trabajar
-> para recibir los resultados de la tarea mensual y evitar conflictos.
-
-### Opción C — En Google Colab
-
-En una celda nueva de Colab:
-
-```
-!git clone https://github.com/ZalduendoMillanDS/politica-monetaria-ardl-mce.git
-%cd politica-monetaria-ardl-mce
-!pip install -q -r requirements.txt
-%cd notebooks
-```
-
-Si Colab pide reiniciar la sesión tras instalar, reiníciala y vuelve a ejecutar solo `%cd politica-monetaria-ardl-mce/notebooks`.
-Con las versiones fijadas de `requirements.txt` los números coinciden con los del cuaderno.
+La sección *Previsión actual* se actualiza automáticamente el día 2 de cada mes mediante GitHub Actions
+([`produccion-mensual.yml`](.github/workflows/produccion-mensual.yml)).
 
 ## Notas metodológicas
 
