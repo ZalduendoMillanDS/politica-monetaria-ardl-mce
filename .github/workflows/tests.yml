@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - name: Comprobación de seguridad (ficheros prohibidos, rutas personales, claves)
         run: sh scripts/comprobar_seguridad.sh --todo
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
           cache: pip
