@@ -1,0 +1,9 @@
+# Avisa cuando haya versiones nuevas de las acciones de GitHub (parches de seguridad).
+# Las librerías de Python están fijadas a propósito para reproducir los resultados
+# exactos del TFG, por eso no se actualizan automáticamente.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
