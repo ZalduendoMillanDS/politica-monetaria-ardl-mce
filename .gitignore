@@ -1,0 +1,35 @@
+# --- Seguridad: nunca subir --------------------------------------------------
+.env
+.env.*
+*.pem
+*.key
+credentials*.json
+secrets*
+# El Excel original puede llevar metadatos (autor, empresa, rutas). Se publica
+# solo la versión CSV generada con scripts/convertir_excel.py.
+*.xlsx
+*.xls
+~$*
+
+# --- Python -----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+
+# --- Jupyter ----------------------------------------------------------------
+.ipynb_checkpoints/
+
+# --- Sistema / editores -------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Patrones privados para la comprobación de seguridad (nunca se sube)
+.patrones_privados
