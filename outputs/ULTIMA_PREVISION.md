@@ -1,11 +1,11 @@
 # Previsión de agregados monetarios — datos hasta octubre de 2026
 
-*Generado automáticamente el 2026-11-30 18:12 UTC. No es una recomendación de inversión.*
+*Generado automáticamente el 2026-12-03 07:34 UTC. No es una recomendación de inversión.*
 
 ## Datos
 
 - Último mes con M1, M2 y M3 publicados: **2026-10** (284 observaciones desde 2003).
-- Último Euríbor 6m publicado: **2026-10**
+- Último Euríbor 6m publicado: **2026-11** (se usa el dato observado de 2026-11 en lugar de proyectarlo).
 
 ## Modelo elegido este mes (regla de decisión del TFG)
 
