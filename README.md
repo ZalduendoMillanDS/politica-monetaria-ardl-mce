@@ -15,6 +15,47 @@ del BCE, repite los contrastes, decide la especificación, se reestima y publica
 > aggregates (M1, M2, M3) with ARDL / error-correction models, plus a production pipeline that re-runs the tests,
 > re-selects the model and forecasts every month with fresh ECB data.
 
+
+## Resultados del TFG (feb-2003 – sep-2024)
+
+| | M1 | M2 | M3 |
+|---|---|---|---|
+| Orden de integración (ADF) | I(1) | I(1) | I(1) |
+| Cointegración con el Euríbor (Engle-Granger) | No | No | No |
+| Cointegración con el Euríbor (Bounds Test de Pesaran, Caso III) | **Sí** (F = 7,81 > 5,73) | No (F = 1,95) | No (F = 1,48) |
+| Euríbor exógeno (Granger, 18 retardos) | Sí (p = 0,08) | Sí (p = 0,13) | Sí (p = 0,66) |
+| Modelo | MCE + ARDL(4,2) en incrementos | ARI(3,1) | ARI(3,1) |
+
+Para **M1**, una subida de 1 punto del Euríbor:
+
+- reduce M1 un **0,53 %** el mismo mes (efecto impacto);
+- tiene un efecto a largo plazo de **−0,29** en logaritmos (≈ −25 % en el nivel de equilibrio);
+- deja el nivel de M1 un **2,1 %** por debajo de forma acumulada (modelo en incrementos);
+- se corrige muy despacio: solo el **0,37 %** del desequilibrio se cierra cada mes;
+- llega con un **retardo medio de unos 4,4 meses** (5,2 si se considera todo el horizonte): la política monetaria
+  actúa con retraso.
+
+#### Cómo se reparte el efecto en el tiempo
+
+![Respuesta de M1 a una subida permanente de 1 punto del Euríbor](docs/figuras/respuesta_dinamica_m1.png)
+
+- **Corto plazo (modelo en incrementos).** El Euríbor no afecta a M1 ni en el mes de la subida ni en el siguiente;
+  el mayor golpe llega a los dos meses (−0,9 %) y en menos de un año ya se ha producido el 90 % del efecto total
+  (−2,1 %). Es lo que resume el retardo medio de 4,4 meses.
+- **Largo plazo (MCE).** El impacto inmediato es pequeño (−0,5 %), pero la relación de equilibrio sigue empujando
+  hacia abajo: −3 % al cabo de un año, −9 % a los cinco y alrededor de la mitad del efecto de largo plazo (−26 %)
+  tras unos diez años. Es la traducción gráfica de una velocidad de ajuste de solo el 0,37 % mensual.
+- Los dos modelos responden a preguntas distintas: el de incrementos mide cuánto se frena el crecimiento de M1 en
+  los meses siguientes; el MCE, hacia qué nivel tiende M1 si la subida se mantiene indefinidamente.
+
+*Figura generada con las estimaciones del cuaderno 01 en Python (`python scripts/figuras_tfg.py`), muy próximas a las de Gretl del TFG: por ejemplo, efecto a largo plazo −0,30 en Python frente a −0,29 en Gretl.*
+
+Para **M2 y M3** el Euríbor no es significativo ni a corto ni a largo plazo: la subida de tipos recompone el dinero
+*dentro* de los agregados amplios (de depósitos a la vista a depósitos a plazo o fondos monetarios) en lugar de
+reducirlo.
+
+→ Análisis completo: [`notebooks/01_analisis_tfg.ipynb`](notebooks/01_analisis_tfg.ipynb)
+
 ## Previsión actual
 
 <!-- PREVISION:INICIO -->
@@ -82,46 +123,6 @@ Trayectoria supuesta del Euríbor 6m: 2,97 % en oct-2026 → 3,15 % en oct-2027 
 
 *n.d.: no disponible por falta de observaciones. Con pocos meses fuera de muestra, los resultados a 6 y 12 meses deben leerse con prudencia; ganan fiabilidad con cada ejecución mensual.*
 <!-- PREVISION:FIN -->
-
-## Resultados del TFG (feb-2003 – sep-2024)
-
-| | M1 | M2 | M3 |
-|---|---|---|---|
-| Orden de integración (ADF) | I(1) | I(1) | I(1) |
-| Cointegración con el Euríbor (Engle-Granger) | No | No | No |
-| Cointegración con el Euríbor (Bounds Test de Pesaran, Caso III) | **Sí** (F = 7,81 > 5,73) | No (F = 1,95) | No (F = 1,48) |
-| Euríbor exógeno (Granger, 18 retardos) | Sí (p = 0,08) | Sí (p = 0,13) | Sí (p = 0,66) |
-| Modelo | MCE + ARDL(4,2) en incrementos | ARI(3,1) | ARI(3,1) |
-
-Para **M1**, una subida de 1 punto del Euríbor:
-
-- reduce M1 un **0,53 %** el mismo mes (efecto impacto);
-- tiene un efecto a largo plazo de **−0,29** en logaritmos (≈ −25 % en el nivel de equilibrio);
-- deja el nivel de M1 un **2,1 %** por debajo de forma acumulada (modelo en incrementos);
-- se corrige muy despacio: solo el **0,37 %** del desequilibrio se cierra cada mes;
-- llega con un **retardo medio de unos 4,4 meses** (5,2 si se considera todo el horizonte): la política monetaria
-  actúa con retraso.
-
-#### Cómo se reparte el efecto en el tiempo
-
-![Respuesta de M1 a una subida permanente de 1 punto del Euríbor](docs/figuras/respuesta_dinamica_m1.png)
-
-- **Corto plazo (modelo en incrementos).** El Euríbor no afecta a M1 ni en el mes de la subida ni en el siguiente;
-  el mayor golpe llega a los dos meses (−0,9 %) y en menos de un año ya se ha producido el 90 % del efecto total
-  (−2,1 %). Es lo que resume el retardo medio de 4,4 meses.
-- **Largo plazo (MCE).** El impacto inmediato es pequeño (−0,5 %), pero la relación de equilibrio sigue empujando
-  hacia abajo: −3 % al cabo de un año, −9 % a los cinco y alrededor de la mitad del efecto de largo plazo (−26 %)
-  tras unos diez años. Es la traducción gráfica de una velocidad de ajuste de solo el 0,37 % mensual.
-- Los dos modelos responden a preguntas distintas: el de incrementos mide cuánto se frena el crecimiento de M1 en
-  los meses siguientes; el MCE, hacia qué nivel tiende M1 si la subida se mantiene indefinidamente.
-
-*Figura generada con las estimaciones del cuaderno 01 en Python (`python scripts/figuras_tfg.py`), muy próximas a las de Gretl del TFG: por ejemplo, efecto a largo plazo −0,30 en Python frente a −0,29 en Gretl.*
-
-Para **M2 y M3** el Euríbor no es significativo ni a corto ni a largo plazo: la subida de tipos recompone el dinero
-*dentro* de los agregados amplios (de depósitos a la vista a depósitos a plazo o fondos monetarios) en lugar de
-reducirlo.
-
-→ Análisis completo: [`notebooks/01_analisis_tfg.ipynb`](notebooks/01_analisis_tfg.ipynb)
 
 ## El modelo en producción
 
